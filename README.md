@@ -55,7 +55,7 @@ $live = Recorder::resume($segmentId);
 $last = Recorder::stop($segmentId);
 ```
 
-Listen with `#[OnNative(RecordingUpdated::class)]` using `Native\Mobile\Attributes\OnNative` and `FirstlightUI\ChunkedRecorder\Events\RecordingUpdated`. Events are best-effort UI updates. On activation, after a restart and before finalization, read `Recorder::status($segmentId)` for each known ID. Do not authorize a write or finalize on an event alone. Start, pause, resume, stop, retry and status return the same snapshot type.
+Listen with `#[On(RecordingUpdated::class)]` using `Native\Mobile\Attributes\On` and `FirstlightUI\ChunkedRecorder\Events\RecordingUpdated`. Events are best-effort UI updates. On activation, after a restart and before finalization, read `Recorder::status($segmentId)` for each known ID. Do not authorize a write or finalize on an event alone. Start, pause, resume, stop, retry and status return the same snapshot type.
 
 | Field | Meaning |
 | --- | --- |
