@@ -39,6 +39,19 @@ final class RecorderTransport: NSObject, URLSessionTaskDelegate, @unchecked Send
         pending[ticket] = nil
     }
 
+    // A cold launch can receive Cancel or Wipe before reconnect has attached
+    // the daemon's tasks. The session callback runs outside the recorder queue.
+    func cancelQueued(ticket: String? = nil) throws {
+        let done = DispatchSemaphore(value: 0)
+        session.getAllTasks { tasks in
+            for task in tasks where ticket == nil || task.taskDescription == ticket {
+                task.cancel()
+            }
+            done.signal()
+        }
+        guard done.wait(timeout: .now() + 3) == .success else { throw RecorderFault.STORAGE_ERROR }
+    }
+
     // Register durable tickets before recreating the session: iOS may deliver
     // completed tasks before getAllTasks returns. Never adopt a replaced token.
     func reconnect(_ items: [RecorderTransfer]) {

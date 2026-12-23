@@ -115,10 +115,16 @@ struct RecorderSpool {
     }
 
     static func destroy(_ directory: URL) throws {
+        let trash = directory.appendingPathExtension("deleting")
+        if FileManager.default.fileExists(atPath: directory.path) {
+            try FileManager.default.moveItem(at: directory, to: trash)
+        }
         let status = SecItemDelete(query(directory) as CFDictionary)
-        try FileManager.default.removeItem(at: directory)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw RecorderFault.STORAGE_ERROR }
+        try FileManager.default.removeItem(at: trash)
     }
+
+    static var wipeMarker: URL { URL.applicationSupportDirectory.appending(path: "FirstlightRecorder.wiping") }
 
     static func wipe() throws {
         // Erase every key in one operation, including orphaned keys after reinstall.

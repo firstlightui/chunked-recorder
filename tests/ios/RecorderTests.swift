@@ -54,6 +54,53 @@ final class RecorderTests: XCTestCase {
         }
     }
 
+    func testInterruptedDeletionAndWipe() throws {
+        typealias Actions = ChunkedRecorderFunctions
+        _ = try Actions.Wipe().execute(parameters: [:])
+        let root = try RecorderSpool.root()
+        let removed = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let healthy = root.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let record = RecorderRecord(id: "healthy", url: url, headers: [:], timesliceMs: 5000)
+        try RecorderSpool(directory: healthy, create: true).save(record)
+        _ = try RecorderSpool(directory: removed, create: true)
+        let trash = root.appending(path: removed.lastPathComponent + ".deleting", directoryHint: .isDirectory)
+        try FileManager.default.moveItem(at: removed, to: trash)
+        let args = ["id": record.id]
+        XCTAssertEqual(try Actions.Status().execute(parameters: args)["state"] as? String, "paused")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: trash.path))
+        try Data().write(to: RecorderSpool.wipeMarker)
+        XCTAssertEqual(try Actions.Status().execute(parameters: args)["code"] as? String, "NOT_FOUND")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: healthy.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: RecorderSpool.wipeMarker.path))
+    }
+
+    func testCancelBeforeReconnect() throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StalledRequest.self]
+        let transport = RecorderTransport(configuration: config)
+        defer { transport.session.invalidateAndCancel() }
+        let endpoint = URL(string: "https://example.invalid/0")!
+        let one = expectation(description: "selected task cancelled")
+        let two = expectation(description: "remaining task cancelled")
+        let first = transport.session.dataTask(with: endpoint) { _, _, error in
+            XCTAssertEqual((error as? URLError)?.code, .cancelled)
+            one.fulfill()
+        }
+        let other = transport.session.dataTask(with: endpoint) { _, _, error in
+            XCTAssertEqual((error as? URLError)?.code, .cancelled)
+            two.fulfill()
+        }
+        first.taskDescription = "one"
+        other.taskDescription = "two"
+        first.resume()
+        other.resume()
+        try transport.cancelQueued(ticket: "one")
+        wait(for: [one], timeout: 2)
+        XCTAssertEqual(other.state, .running)
+        try transport.cancelQueued()
+        wait(for: [two], timeout: 2)
+    }
+
     func testProtectedSlicesRecoveryAndWipe() throws {
         _ = try ChunkedRecorderFunctions.Wipe().execute(parameters: [:])
         let directory = try RecorderSpool.root().appending(path: UUID().uuidString, directoryHint: .isDirectory)
@@ -360,6 +407,13 @@ final class RecorderTests: XCTestCase {
             XCTAssertThrowsError(try record.request())
         }
     }
+}
+
+private final class StalledRequest: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {}
 }
 
 private final class UploadStub: URLProtocol {

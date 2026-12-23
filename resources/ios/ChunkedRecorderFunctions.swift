@@ -90,11 +90,15 @@ final class ChunkedRecorder {
     }
 
     private func directories() throws -> [URL] {
-        try FileManager.default.contentsOfDirectory(at: RecorderSpool.root(), includingPropertiesForKeys: nil)
-            .filter { UUID(uuidString: $0.lastPathComponent) != nil }
+        let entries = try FileManager.default.contentsOfDirectory(at: RecorderSpool.root(), includingPropertiesForKeys: nil)
+        for entry in entries where entry.pathExtension == "deleting" {
+            try? RecorderSpool.destroy(entry.deletingPathExtension())
+        }
+        return entries.filter { UUID(uuidString: $0.lastPathComponent) != nil }
     }
 
     private func load() throws {
+        if FileManager.default.fileExists(atPath: RecorderSpool.wipeMarker.path) { try wipe() }
         guard !loaded else { return }
         var restored: [String: RecorderTransfer] = [:]
         for directory in try directories() {
@@ -116,11 +120,14 @@ final class ChunkedRecorder {
         detach()
         recordings.values.forEach { $0.cancel() }
         recordings.removeAll()
-        RecorderTransport.shared.reconnect([])
         defer { retry.changed([]) }
-        loaded = true
-        try RecorderSpool.wipe()
         loaded = false
+        _ = try RecorderSpool.root()
+        try Data().write(to: RecorderSpool.wipeMarker, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        let cancellation = Result { try RecorderTransport.shared.cancelQueued() }
+        try RecorderSpool.wipe()
+        try cancellation.get()
+        try FileManager.default.removeItem(at: RecorderSpool.wipeMarker)
     }
 
     func run(_ action: Actions.Action, _ args: [String: Any]) throws -> [String: Any] {
@@ -159,6 +166,9 @@ final class ChunkedRecorder {
         }
         switch action {
         case is Actions.Cancel:
+            if let ticket = item.record.ticket, item.task == nil {
+                try RecorderTransport.shared.cancelQueued(ticket: ticket)
+            }
             if item.record.state == "recording" { detach() }
             item.cancel()
             defer { retry.changed(Array(recordings.values)) }
