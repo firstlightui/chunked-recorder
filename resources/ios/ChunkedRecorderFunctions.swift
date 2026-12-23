@@ -89,10 +89,11 @@ final class ChunkedRecorder {
         retry.changed(Array(recordings.values))
     }
 
-    private func directories() throws -> [URL] {
+    private func directories(requireCleanup: Bool = false) throws -> [URL] {
         let entries = try FileManager.default.contentsOfDirectory(at: RecorderSpool.root(), includingPropertiesForKeys: nil)
         for entry in entries where entry.pathExtension == "deleting" {
-            try? RecorderSpool.destroy(entry.deletingPathExtension())
+            do { try RecorderSpool.destroy(entry.deletingPathExtension()) }
+            catch { if requireCleanup { throw RecorderFault.STORAGE_ERROR } }
         }
         return entries.filter { UUID(uuidString: $0.lastPathComponent) != nil }
     }
@@ -161,7 +162,11 @@ final class ChunkedRecorder {
             }
         }
         guard let item = recordings[id] else {
-            if action is Actions.Cancel { return ["ok": true] }
+            if action is Actions.Cancel {
+                // After key deletion we cannot associate a leftover directory with an ID.
+                _ = try directories(requireCleanup: true)
+                return ["ok": true]
+            }
             throw RecorderFault.NOT_FOUND
         }
         switch action {

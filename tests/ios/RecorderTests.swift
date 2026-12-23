@@ -68,6 +68,15 @@ final class RecorderTests: XCTestCase {
         let args = ["id": record.id]
         XCTAssertEqual(try Actions.Status().execute(parameters: args)["state"] as? String, "paused")
         XCTAssertFalse(FileManager.default.fileExists(atPath: trash.path))
+        let collision = healthy.appendingPathExtension("deleting")
+        try FileManager.default.createDirectory(at: collision, withIntermediateDirectories: false)
+        let missing = ["id": "removed"]
+        XCTAssertEqual(try Actions.Cancel().execute(parameters: missing)["code"] as? String, "STORAGE_ERROR")
+        XCTAssertEqual(try Actions.Status().execute(parameters: args)["state"] as? String, "paused")
+        try FileManager.default.removeItem(at: collision)
+        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: false)
+        XCTAssertEqual(try Actions.Cancel().execute(parameters: missing)["ok"] as? Bool, true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: trash.path))
         try Data().write(to: RecorderSpool.wipeMarker)
         XCTAssertEqual(try Actions.Status().execute(parameters: args)["code"] as? String, "NOT_FOUND")
         XCTAssertFalse(FileManager.default.fileExists(atPath: healthy.path))
