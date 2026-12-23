@@ -1,0 +1,38 @@
+{
+    "name": "firstlightui/chunked-recorder",
+    "version": "1.0.0",
+    "description": "Capture audio in protected AAC chunks and retry HTTPS uploads in the background.",
+    "platforms": ["android", "ios"],
+    "namespace": "ChunkedRecorder",
+    "bridge_functions": [
+        {"name":"ChunkedRecorder.Start", "ios":"ChunkedRecorderFunctions.Start", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Start", "description":"Begin a new recording"},
+        {"name":"ChunkedRecorder.Pause", "ios":"ChunkedRecorderFunctions.Pause", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Pause", "description":"Flush and pause capture"},
+        {"name":"ChunkedRecorder.Resume", "ios":"ChunkedRecorderFunctions.Resume", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Resume", "description":"Explicitly resume capture"},
+        {"name":"ChunkedRecorder.Stop", "ios":"ChunkedRecorderFunctions.Stop", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Stop", "description":"Flush the tail and return final counts without waiting for uploads"},
+        {"name":"ChunkedRecorder.Status", "ios":"ChunkedRecorderFunctions.Status", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Status", "description":"Read recording and upload progress"},
+        {"name":"ChunkedRecorder.Retry", "ios":"ChunkedRecorderFunctions.Retry", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Retry", "description":"Replace headers and retry pending chunks"},
+        {"name":"ChunkedRecorder.Cancel", "ios":"ChunkedRecorderFunctions.Cancel", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Cancel", "description":"Discard a recording and its transfers"},
+        {"name":"ChunkedRecorder.Wipe", "ios":"ChunkedRecorderFunctions.Wipe", "android":"dev.firstlightui.chunkedrecorder.ChunkedRecorderFunctions.Wipe", "description":"Cancel and erase all local recordings"}
+    ],
+    "events": ["FirstlightUI\\ChunkedRecorder\\Events\\RecordingUpdated"],
+    "hooks": {"pre_compile":"nativephp:chunked-recorder:protect-headers"},
+    "ios": {
+        "min_version": "18.2",
+        "init_function": "ChunkedRecorder.registerBackgroundTasks",
+        "background_modes": ["audio", "processing"],
+        "info_plist": {
+            "NSMicrophoneUsageDescription":"Record audio when you start a recording, including while the screen is locked.",
+            "BGTaskSchedulerPermittedIdentifiers":["dev.firstlightui.chunked-recorder.upload"]
+        }
+    },
+    "android": {
+        "min_version": 29,
+        "permissions": [
+            "android.permission.RECORD_AUDIO", "android.permission.INTERNET",
+            "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+            "android.permission.WAKE_LOCK", "android.permission.ACCESS_NETWORK_STATE"
+        ],
+        "services": [{"name":"dev.firstlightui.chunkedrecorder.RecorderService", "exported":false, "foregroundServiceType":"microphone"}],
+        "dependencies": {"implementation":["androidx.work:work-runtime:2.10.1", "com.squareup.okhttp3:okhttp:4.12.0"]}
+    }
+}

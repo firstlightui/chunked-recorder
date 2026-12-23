@@ -1,0 +1,39 @@
+name: Recorder
+options:
+  bundleIdPrefix: dev.firstlightui.tests
+  deploymentTarget:
+    iOS: '18.0'
+settings:
+  GENERATE_INFOPLIST_FILE: YES
+  SWIFT_VERSION: '5.0'
+targets:
+  RecorderHost:
+    type: application
+    platform: iOS
+    sources: [Host.swift, ../../resources/ios, NativePHPStubs.swift]
+    info:
+      path: Generated/Info.plist
+      properties:
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Recorder Tests
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).RecorderScene
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: [dev.firstlightui.chunked-recorder.upload]
+    settings:
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  RecorderTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [RecorderTests.swift]
+    dependencies:
+      - target: RecorderHost
+schemes:
+  Recorder:
+    build:
+      targets:
+        RecorderHost: all
+    test:
+      targets: [RecorderTests]

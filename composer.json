@@ -1,0 +1,21 @@
+{
+    "name": "firstlightui/chunked-recorder",
+    "description": "Encrypted chunked audio capture and resumable HTTPS uploads for NativePHP Mobile.",
+    "type": "nativephp-plugin",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "nativephp/mobile": "^4.10.2"
+    },
+    "require-dev": {
+        "laravel/framework": "^12.0|^13.0",
+        "pestphp/pest": "^3.0|^4.0|^5.0"
+    },
+    "autoload": {"psr-4": {"FirstlightUI\\ChunkedRecorder\\": "src/"}},
+    "extra": {
+        "laravel": {"providers": ["FirstlightUI\\ChunkedRecorder\\ChunkedRecorderServiceProvider"]},
+        "nativephp": {"manifest": "nativephp.json"}
+    },
+    "config": {"allow-plugins": {"pestphp/pest-plugin": true}},
+    "scripts": {"test": "pest"}
+}
