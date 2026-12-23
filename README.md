@@ -8,10 +8,10 @@ Record mono AAC-LC at about 64 kbps. Each chunk is an independently playable ADT
 
 Requires PHP 8.3+, NativePHP Mobile 4.10.2 or compatible 4.x, iOS 18.2+ or Android API 29+. NativePHP Mobile 4.10.2 defaults to Android API 33. To support API 29–32, set `NATIVEPHP_ANDROID_MIN_SDK=29` before rebuilding, provided your other plugins also support 29.
 
-Install the plugin in your app. If Composer does not already know the package, run `composer config repositories.recorder vcs https://github.com/firstlightui/chunked-recorder` first.
+Install the plugin from [Packagist](https://packagist.org/packages/firstlightui/chunked-recorder) in your app.
 
 ```sh
-composer require 'firstlightui/chunked-recorder:^1.0'
+composer require firstlightui/chunked-recorder
 php artisan native:plugin:register firstlightui/chunked-recorder
 php artisan native:plugin:validate vendor/firstlightui/chunked-recorder
 ```
